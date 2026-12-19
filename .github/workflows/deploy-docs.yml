@@ -1,0 +1,63 @@
+name: Deploy API documentation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: swift:6.4-noble
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build API documentation
+        run: |
+          swift package --allow-writing-to-directory .build/api-docs \
+            generate-vapor-documentation \
+            --target VaporBackend \
+            --vapor-routes https://api.radiancewallpapers.com \
+            --vapor-endpoints-only \
+            --output-path .build/api-docs \
+            --transform-for-static-hosting
+          test -f .build/api-docs/documentation/vaporbackend/index.html
+          for guide in apiconventions authenticationandpermissions managingcollections publicationandconsent uploadsanddeletion; do
+            test -f ".build/api-docs/data/documentation/vaporbackend/$guide.json"
+          done
+          printf '/documentation /documentation/vaporbackend/ 302\n/documentation/ /documentation/vaporbackend/ 302\n' > .build/api-docs/_redirects
+      - name: Upload documentation site
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-docs
+          path: .build/api-docs
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: API Documentation
+      url: https://api.radiancewallpapers.com/documentation
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: api-docs
+          path: .build/api-docs
+      - name: Deploy to radiance-api-docs
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.docs.jsonc

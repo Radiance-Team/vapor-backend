@@ -1,0 +1,24 @@
+{
+  "name": "radiance-api-docs",
+  "compatibility_date": "2026-12-02",
+  // DocC serves pages under /documentation but loads its assets from the site
+  // root, so those paths need routing to this Worker too. The API only uses
+  // /v1, /version, /users and similar, so none of these collide.
+  "routes": [
+    { "pattern": "api.radiancewallpapers.com/documentation*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/js/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/css/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/data/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/images/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/img/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/downloads/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/videos/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/favicon.*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/index/*", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/apple-logo.svg", "zone_name": "radiancewallpapers.com" },
+    { "pattern": "api.radiancewallpapers.com/theme-settings.json", "zone_name": "radiancewallpapers.com" }
+  ],
+  "assets": {
+    "directory": ".build/api-docs"
+  }
+}

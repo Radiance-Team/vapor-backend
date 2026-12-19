@@ -1,0 +1,4 @@
+endpoints:
+  hide:
+    - /admin
+    - /v1/admin

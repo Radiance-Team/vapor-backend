@@ -1,0 +1,53 @@
+name: Backend behavior tests
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: swift:6.4-noble
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: radiance_test
+          POSTGRES_PASSWORD: radiance_test_local
+          POSTGRES_DB: radiance_test
+        options: >-
+          --health-cmd "pg_isready -U radiance_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: radiance_test
+      DATABASE_PASSWORD: radiance_test_local
+      DATABASE_NAME: radiance_test
+      SWIFT_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ImageMagick 7 for upload integration tests
+        run: |
+          apt-get update -qq
+          apt-get install -y build-essential curl pkg-config libjpeg-dev libpng-dev
+          curl --fail --location --retry 3 https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-31.tar.gz -o /tmp/imagemagick.tar.gz
+          tar -xzf /tmp/imagemagick.tar.gz -C /tmp
+          cd /tmp/ImageMagick-7.1.2-31
+          ./configure --without-perl --without-x --disable-openmp
+          make -j2
+          make install
+          ldconfig
+          magick -version
+      - name: Run suites against disposable PostgreSQL
+        run: bash Scripts/test-backend.sh
