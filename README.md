@@ -60,10 +60,12 @@ API routes use `/v1`, while the root redirect and build version endpoints are un
 
 ## Contributing
 
-Open an issue to report a bug or suggest a change. For bugs, include the steps to reproduce it, what happened, and what you expected.
+Bug reports, ideas, and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start, and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
-1. Fork the repository and create a branch for your change.
-2. Add or update tests for behavior changes and run the relevant suites against a disposable PostgreSQL database using the [test setup](docs/testing.md).
-3. Commit and push your branch, then open a pull request. Explain what changed and how you verified it.
+## Building something with Radiance
 
-Please use your own words in issues, pull requests, and replies.
+You can use this code in your own project under the MIT License. The Radiance name, logo, wallpapers, and hosted catalog are not part of that license. To use them in a free project, apply to the [community project program](https://app.radiancewallpapers.com/community).
+
+## License
+
+The code is available under the [MIT License](LICENSE). Files in `Public` have [their own license](Public/LICENSE).

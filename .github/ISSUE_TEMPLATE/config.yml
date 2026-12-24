@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or chat
+    url: https://discord.gg/h9aksBz3X4
+    about: Ask on the Radiance Discord server
+  - name: Community project program
+    url: https://app.radiancewallpapers.com/community
+    about: Use the Radiance name, badge, or wallpapers in your own project
+  - name: Security problem
+    url: https://github.com/Radiance-Team/vapor-backend/security/advisories/new
+    about: Report it privately to the maintainers

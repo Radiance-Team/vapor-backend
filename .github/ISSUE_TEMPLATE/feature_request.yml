@@ -1,0 +1,16 @@
+name: Suggestion
+description: Suggest a change or a new feature for the API
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What would you change?
+    validations:
+      required: true
