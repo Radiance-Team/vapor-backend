@@ -1,7 +1,7 @@
 import Foundation
 import Vapor
 
-/// Serves the public preview-generation relay.
+/// Serves the preview-generation relay for signed-in users.
 struct OGGenerationController: RouteCollection {
     /// Formats accepted by this relay.
     static let allowedFormats: Set<String> = ["landscape", "portrait", "story"]
@@ -11,9 +11,7 @@ struct OGGenerationController: RouteCollection {
     static let maxWallpapersPerRequest = 500
 
     func boot(routes: any RoutesBuilder) throws {
-        // This endpoint is public, but the secret stays on the server and callers never send it.
-        // See `generate` for the contract.
-        routes.post("generate-og", use: generate)
+        routes.grouped(Authenticator(), User.guardMiddleware()).post("generate-og", use: generate)
     }
 
     /// POST /v1/generate-og Queues OG mockup generation for wallpapers.
@@ -24,7 +22,7 @@ struct OGGenerationController: RouteCollection {
     /// - `formats`: optional list of `landscape` | `portrait` | `story` (defaults to `["landscape"]`)
     ///
     /// Responds **202 Accepted** and performs generation in the background.
-    /// Returns 503 if the engine is not configured, or 400 if more than 500 nonempty wallpaper IDs are supplied.
+    /// Returns 401 without a signed-in user, 503 if the engine is not configured, or 400 if more than 500 nonempty wallpaper IDs are supplied.
     ///
     /// - Parameter req: The HTTP request containing the JSON body.
     /// - Returns: HTTP 202 response containing ``GenerateOGResponseV1`` with the number of queued jobs.
@@ -57,7 +55,7 @@ struct OGGenerationController: RouteCollection {
 
         // Build the flat list of (wallpaper x format) jobs. The task below
         // retains only sendable jobs and application services.
-        let jobs = Self.makeJobs(collectionId: payload.collectionId, wallpaperIds: wallpaperIds, formats: formats)
+        let jobs = Self.makeJobs(collectionId: payload.collectionId, wallpaperIds: Self.removingDuplicates(from: wallpaperIds), formats: formats)
 
         let app = req.application
         let logger = req.logger
@@ -76,10 +74,15 @@ struct OGGenerationController: RouteCollection {
     /// Applies the default (`landscape`) and keeps only engine-supported formats.
     ///
     /// - Parameter requested: The requested format names, defaulting to landscape if the array is absent or empty.
-    /// - Returns: Supported formats in input order. A nonempty all-invalid list returns an empty array.
+    /// - Returns: Supported formats in input order, without duplicates. A nonempty all-invalid list returns an empty array.
     static func resolveFormats(_ requested: [String]?) -> [String] {
         let effective = requested.flatMap { $0.isEmpty ? nil : $0 } ?? ["landscape"]
-        return effective.filter { allowedFormats.contains($0) }
+        return removingDuplicates(from: effective.filter { allowedFormats.contains($0) })
+    }
+
+    private static func removingDuplicates(from values: [String]) -> [String] {
+        var seen: Set<String> = []
+        return values.filter { seen.insert($0).inserted }
     }
 
     /// Expands wallpapers and formats into the flat job list.
