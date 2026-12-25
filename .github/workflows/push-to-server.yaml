@@ -12,11 +12,11 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-build-${{ github.ref }}
       cancel-in-progress: true
-    runs-on: blacksmith-4vcpu-ubuntu-2204-arm
+    runs-on: ubuntu-24.04-arm
 
     steps:
       # Step 1: Checkout repo
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v6
 
       - name: 'Set commit SHA in routes.swift'
         run: |
@@ -37,7 +37,7 @@ jobs:
           name: Radiance
           path: ./Radiance
   deploy:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     needs: build
     environment:
       name: Production

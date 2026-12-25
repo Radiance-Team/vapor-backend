@@ -19,7 +19,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-build-${{ github.ref }}
       cancel-in-progress: true
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -29,14 +29,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v6
 
       - name: 'Set commit SHA in routes.swift'
         run: |
           sed -i "s|%%REPLACE_HERE_IN_CI%%|${{ github.sha }}|g" Sources/VaporBackend/routes.swift
 
       - name: Setup Builder
-        uses: useblacksmith/setup-docker-builder@v1
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Log into registry
         uses: docker/login-action@v3
@@ -57,7 +57,7 @@ jobs:
 
       - name: Build and push Docker image
         id: build-and-push
-        uses: useblacksmith/build-push-action@v2
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           push: true
@@ -66,7 +66,7 @@ jobs:
 
   deploy:
     name: Push Docker Image to DigitalOcean Container Registry
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     needs: build
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     environment:
