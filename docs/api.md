@@ -120,9 +120,9 @@ Wallpaper names must contain non-whitespace text on creation and whenever suppli
 
 | Method | Path | Behavior |
 | --- | --- | --- |
-| POST | `/v1/generate-og` | Accepts public requests with JSON `collectionId`, `wallpaperIds`, and optional `formats`, returning 202 and `{"queued":N}` |
+| POST | `/v1/generate-og` | Accepts signed-in requests with JSON `collectionId`, `wallpaperIds`, and optional `formats`, returning 202 and `{"queued":N}` |
 
-Previews support `landscape`, `portrait`, and `story`, defaulting to `landscape`. Unsupported formats are filtered, and a nonempty list with no supported formats returns 400. At most 500 nonempty wallpaper IDs are accepted. Requests return 503 if the token is missing. OG jobs run in memory, with no ownership check or persistent queue.
+Previews support `landscape`, `portrait`, and `story`, defaulting to `landscape`. Unsupported formats are filtered, and a nonempty list with no supported formats returns 400. At most 500 nonempty wallpaper IDs are accepted. Repeated formats and wallpaper IDs are rendered once. Requests return 503 if the token is missing. OG jobs run in memory, with no ownership check or persistent queue.
 
 ## Administration and collaboration
 

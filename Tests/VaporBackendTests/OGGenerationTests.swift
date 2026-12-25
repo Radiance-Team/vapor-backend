@@ -5,7 +5,7 @@ import VaporTesting
 
 @Suite("API v1: Preview generation", .serialized)
 struct OGGenerationTests {
-    @Test("Public requests queue supported formats and deliver every wallpaper-format pair",
+    @Test("Signed-in requests queue supported formats and deliver every wallpaper-format pair",
           arguments: [nil, [], ["portrait", "story"], ["portrait", "unsupported"]] as [[String]?])
     func acceptedRequests(formats: [String]?) async throws {
         try await withApp { app, engine in
@@ -16,6 +16,7 @@ struct OGGenerationTests {
                 expectedFormats.map { "\(id):\($0)" }
             }
             try await app.testing().test(.POST, "v1/generate-og", beforeRequest: {
+                $0.headers.add(name: "X-Test-User", value: "member")
                 try $0.content.encode(GenerateOGRequestV1(collectionId: "collection/with spaces", wallpaperIds: ids, formats: formats))
             }, afterResponse: { response async throws in
                 #expect(response.status == .accepted)
@@ -44,13 +45,38 @@ struct OGGenerationTests {
                 GenerateOGRequestV1(collectionId: "collection", wallpaperIds: Array(repeating: "one", count: 501), formats: nil)
             ] {
                 try await app.testing().test(.POST, "v1/generate-og", beforeRequest: {
+                    $0.headers.add(name: "X-Test-User", value: "member")
                     try $0.content.encode(payload)
                 }, afterResponse: { #expect($0.status == .badRequest) })
             }
             setenv("OG_GEN_TOKEN", "", 1)
             try await app.testing().test(.POST, "v1/generate-og", beforeRequest: {
+                $0.headers.add(name: "X-Test-User", value: "member")
                 try $0.content.encode(GenerateOGRequestV1(collectionId: "collection", wallpaperIds: ["one"], formats: nil))
             }, afterResponse: { #expect($0.status == .serviceUnavailable) })
+            #expect(await engine.requests.isEmpty)
+        }
+    }
+
+    @Test("Repeated wallpapers and formats are queued once")
+    func repeatedInput() async throws {
+        try await withApp { app, engine in
+            try await app.testing().test(.POST, "v1/generate-og", beforeRequest: {
+                $0.headers.add(name: "X-Test-User", value: "member")
+                try $0.content.encode(GenerateOGRequestV1(collectionId: "collection", wallpaperIds: ["one", "two", "one"], formats: ["story", "portrait", "story"]))
+            }, afterResponse: { response async throws in
+                #expect(try response.content.decode(GenerateOGResponseV1.self).queued == 4)
+            })
+            try await engine.waitForItems(4)
+        }
+    }
+
+    @Test("Requests without a signed-in user do not contact the renderer")
+    func anonymousRequests() async throws {
+        try await withApp { app, engine in
+            try await app.testing().test(.POST, "v1/generate-og", beforeRequest: {
+                try $0.content.encode(GenerateOGRequestV1(collectionId: "collection", wallpaperIds: ["one"], formats: nil))
+            }, afterResponse: { #expect($0.status == .unauthorized) })
             #expect(await engine.requests.isEmpty)
         }
     }
@@ -60,6 +86,7 @@ struct OGGenerationTests {
         try await withApp { app, engine in
             let ids = (1...500).map(String.init) + [""]
             try await app.testing().test(.POST, "v1/generate-og", beforeRequest: {
+                $0.headers.add(name: "X-Test-User", value: "member")
                 try $0.content.encode(GenerateOGRequestV1(collectionId: "collection/with spaces", wallpaperIds: ids, formats: nil))
             }, afterResponse: { response async throws in
                 #expect(response.status == .accepted)
@@ -143,6 +170,7 @@ struct OGGenerationTests {
         let engine = PreviewEngine()
         app.clients.use { app in TestHTTPClient(eventLoop: app.eventLoopGroup.next()) { try await engine.send($0) } }
         do {
+            app.middleware.use(SignedInUser())
             try routes(app)
             try await test(app, engine)
         } catch {
@@ -150,6 +178,15 @@ struct OGGenerationTests {
             throw error
         }
         try await app.asyncShutdown()
+    }
+}
+
+private struct SignedInUser: AsyncMiddleware {
+    func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
+        if request.headers.contains(name: "X-Test-User") {
+            request.auth.login(User(clerkID: "user_member", name: "Member", imageURL: URL(string: "https://example.com/member.png")!, color: "blue"))
+        }
+        return try await next.respond(to: request)
     }
 }
 
